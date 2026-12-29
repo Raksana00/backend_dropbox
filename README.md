@@ -1,6 +1,6 @@
 # My Dropbox (serverless)
 
-**Live URL:** _add after deploy_ → https://main.XXXXXXXX.amplifyapp.com
+**Live URL:** https://main.d256zdehxowz4k.amplifyapp.com
 
 A small Dropbox-like file storage and sync app.
 
@@ -26,7 +26,7 @@ Needs Node 22 and configured AWS credentials.
 
 ## Deploy
 1. Push this repository to GitHub.
-2. AWS Console → Amplify → Create new app → GitHub → select repo and `main`.
+2. AWS Console → Amplify Hosting (not the new Amplify console) → Create new app → GitHub → select repo and `main`.
 3. Keep `amplify.yml`, create/choose the service role, deploy.
 4. Hosting → Rewrites and redirects, add a 200 (Rewrite):
    source `</^[^.]+$|\.(?!(css|js|png|svg|ico|json|woff2?|map)$)([^.]+$)/>`, target `/index.html`
