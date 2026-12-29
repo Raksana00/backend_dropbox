@@ -1,0 +1,4 @@
+.version-title { overflow-wrap: anywhere; }
+.version-list li { padding: 10px 12px; margin-bottom: 8px; background: var(--paper); border-radius: 8px; }
+.version-list li.current { border-left: 5px solid var(--blue); }
+.version-list button { margin-left: 8px; }

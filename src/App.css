@@ -1,0 +1,6 @@
+:root { --ink: #10243e; --blue: #1d5cff; --sky: #e8f0ff; --paper: #fff; --red: #b3261e; }
+body { margin: 0; background: var(--sky); color: var(--ink); font-family: 'Segoe UI', system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; border: 1px solid var(--blue); border-radius: 6px; background: var(--paper); color: var(--blue); padding: 6px 12px; }
+a { color: var(--ink); }
+.app-main { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+.error { color: var(--red); }

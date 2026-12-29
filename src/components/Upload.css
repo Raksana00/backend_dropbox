@@ -1,0 +1,2 @@
+.upload { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 32px 16px; border: 2px dashed var(--blue); border-radius: 16px; background: var(--paper); cursor: pointer; }
+.upload input { max-width: 100%; }
