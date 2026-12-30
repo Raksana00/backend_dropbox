@@ -3,7 +3,7 @@ import { S3Client, ListObjectsV2Command, ListObjectVersionsCommand, PutObjectCom
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-const s3 = new S3Client({});
+const s3 = new S3Client({ requestChecksumCalculation: 'WHEN_REQUIRED' });
 const Bucket = process.env.BUCKET!;
 const reply = (statusCode: number, body: unknown) =>
   ({ statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
