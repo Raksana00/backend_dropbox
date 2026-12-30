@@ -1,45 +1,91 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import outputs from '../../amplify_outputs.json';
 import { api, download } from '../api';
 import Upload from './Upload';
 import './FileList.css';
 
+const base = (path) => path.replace(/\/$/, '').split('/').pop();
+const toDir = (dir) => `/?dir=${encodeURIComponent(dir)}`;
+
 export default function FileList() {
-  const [files, setFiles] = useState(null);
+  const dir = useSearchParams()[0].get('dir') || '';
+  const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [link, setLink] = useState(null);
+  const [hours, setHours] = useState(24);
+  const fail = (e) => setError(e.message);
 
   const load = useCallback(() =>
-    api('list').then((f) => { setFiles(f); setError(''); }).catch((e) => setError(e.message)), []);
+    api('list', { dir }).then((d) => { setData(d); setError(''); }).catch(fail), [dir]);
 
+  // Sync: refresh every 15s and when the window gets focus
   useEffect(() => {
+    setData(null);
     load();
     const timer = setInterval(load, 15000);
     window.addEventListener('focus', load);
     return () => { clearInterval(timer); window.removeEventListener('focus', load); };
   }, [load]);
 
-  async function remove(name) {
-    if (!window.confirm(`Delete ${name}?`)) return;
-    await api('delete', { name }).catch((e) => setError(e.message));
-    load();
+  const act = (action, body) => api(action, body).then(load).catch(fail);
+
+  function newFolder() {
+    const folder = window.prompt('Folder name')?.trim();
+    if (!folder) return;
+    if (folder.includes('/')) return setError('A folder name cannot contain /');
+    act('mkdir', { name: dir + folder });
   }
+
+  const share = (path) => api('share', { name: path, hours })
+    .then((r) => setLink({ url: `${outputs.custom.apiUrl}/share?t=${r.token}`, expires: r.expires }))
+    .catch(fail);
+
+  const crumbs = dir.split('/').filter(Boolean);
+  const parts = crumbs.map((part, i) => ({ part, to: toDir(`${crumbs.slice(0, i + 1).join('/')}/`) }));
 
   return (
     <>
-      <Upload onDone={load} />
+      <nav className="crumbs">
+        <Link to="/">All files</Link>
+        {parts.map((c) => <Link key={c.to} to={c.to}>/ {c.part}</Link>)}
+      </nav>
+      <div className="toolbar">
+        <button onClick={newFolder}>New folder</button>
+        <label>Share links last{' '}
+          <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+            <option value={1}>1 hour</option><option value={24}>1 day</option><option value={168}>7 days</option>
+          </select>
+        </label>
+      </div>
+      <Upload dir={dir} onDone={load} />
+      {link && (
+        <p className="share">
+          Link valid until {new Date(link.expires).toLocaleString()}
+          <input readOnly value={link.url} onFocus={(e) => e.target.select()} />
+          <button onClick={() => navigator.clipboard.writeText(link.url)}>Copy</button>
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
-      {!files && !error && <p>Loading files…</p>}
-      {files?.length === 0 && <p>No files yet. Upload your first one above.</p>}
+      {!data && !error && <p>Loading…</p>}
+      {data && !data.folders.length && !data.files.length && <p>This folder is empty.</p>}
       <ul className="file-list">
-        {files?.map((f) => (
-          <li key={f.name}>
+        {data?.folders.map((f) => (
+          <li key={f}>
+            <Link className="file-info" to={toDir(f)}>📁 {base(f)}</Link>
+            <button onClick={() => act('rmdir', { name: f.slice(0, -1) })}>Delete</button>
+          </li>
+        ))}
+        {data?.files.map((f) => (
+          <li key={f.path}>
             <div className="file-info">
-              <strong>{f.name}</strong>
+              <Link to={`/preview?file=${encodeURIComponent(f.path)}`}>📄 {base(f.path)}</Link>
               <small>{(f.size / 1024).toFixed(1)} KB, {new Date(f.modified).toLocaleString()}</small>
             </div>
-            <button onClick={() => download(f.name).catch((e) => setError(e.message))}>Download</button>
-            <Link to={`/files/${encodeURIComponent(f.name)}`}>Versions</Link>
-            <button onClick={() => remove(f.name)}>Delete</button>
+            <button onClick={() => download(f.path).catch(fail)}>Download</button>
+            <button onClick={() => share(f.path)}>Share</button>
+            <Link to={`/versions?file=${encodeURIComponent(f.path)}`}>Versions</Link>
+            <button onClick={() => window.confirm(`Delete ${base(f.path)}?`) && act('delete', { name: f.path })}>Delete</button>
           </li>
         ))}
       </ul>

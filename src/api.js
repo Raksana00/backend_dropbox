@@ -8,7 +8,7 @@ export async function api(action, data = {}) {
     headers: { authorization: `Bearer ${tokens.idToken}`, 'content-type': 'application/json' },
     body: JSON.stringify({ action, ...data }),
   });
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Request failed (${res.status})`);
   return res.json();
 }
 

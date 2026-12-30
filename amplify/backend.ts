@@ -50,4 +50,10 @@ api.addRoutes({
   }),
 });
 
+api.addRoutes({
+  path: '/share',
+  methods: [HttpMethod.GET],
+  integration: new HttpLambdaIntegration('ShareIntegration', fn),
+});
+
 backend.addOutput({ custom: { apiUrl: api.apiEndpoint } });

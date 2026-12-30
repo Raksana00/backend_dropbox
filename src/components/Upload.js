@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { api } from '../api';
 import './Upload.css';
 
-export default function Upload({ onDone }) {
+export default function Upload({ dir, onDone }) {
   const [status, setStatus] = useState('');
 
   async function send(fileList) {
     try {
       for (const file of fileList) {
         setStatus(`Uploading ${file.name}…`);
-        const { url } = await api('upload', { name: file.name });
+        const { url } = await api('upload', { name: dir + file.name });
         const res = await fetch(url, { method: 'PUT', body: file });
         if (!res.ok) throw new Error(`Could not upload ${file.name}`);
       }

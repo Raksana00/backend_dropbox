@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { api, download } from '../api';
 import './VersionList.css';
 
 export default function VersionList() {
-  const { name } = useParams();
+  const name = useSearchParams()[0].get('file');
   const [versions, setVersions] = useState(null);
   const [error, setError] = useState('');
   const fail = (e) => setError(e.message);
