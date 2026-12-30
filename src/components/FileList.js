@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import outputs from '../../amplify_outputs.json';
 import { api, download } from '../api';
+import Thumbnail from './Thumbnail';
 import Upload from './Upload';
 import './FileList.css';
 
 const base = (path) => path.replace(/\/$/, '').split('/').pop();
 const toDir = (dir) => `/?dir=${encodeURIComponent(dir)}`;
+const toPreview = (path) => `/preview?file=${encodeURIComponent(path)}`;
 
 export default function FileList() {
   const dir = useSearchParams()[0].get('dir') || '';
@@ -16,8 +18,15 @@ export default function FileList() {
   const [hours, setHours] = useState(24);
   const fail = (e) => setError(e.message);
 
+  // Ignore a slow answer for a folder the user has already left
+  const current = useRef(dir);
+  current.current = dir;
   const load = useCallback(() =>
-    api('list', { dir }).then((d) => { setData(d); setError(''); }).catch(fail), [dir]);
+    api('list', { dir }).then((d) => {
+      if (current.current !== dir) return;
+      setData(d);
+      setError('');
+    }).catch(fail), [dir]);
 
   // Sync: refresh every 15s and when the window gets focus
   useEffect(() => {
@@ -72,16 +81,21 @@ export default function FileList() {
       <ul className="file-list">
         {data?.folders.map((f) => (
           <li key={f}>
-            <Link className="file-info" to={toDir(f)}>📁 {base(f)}</Link>
+            <Link className="folder-icon" to={toDir(f)} tabIndex={-1} aria-hidden="true">📁</Link>
+            <Link className="file-info" to={toDir(f)}>{base(f)}</Link>
             <button onClick={() => act('rmdir', { name: f.slice(0, -1) })}>Delete</button>
           </li>
         ))}
         {data?.files.map((f) => (
           <li key={f.path}>
+            <Link to={toPreview(f.path)} tabIndex={-1} aria-hidden="true">
+              <Thumbnail path={f.path} size={f.size} modified={f.modified} />
+            </Link>
             <div className="file-info">
-              <Link to={`/preview?file=${encodeURIComponent(f.path)}`}>📄 {base(f.path)}</Link>
+              <Link to={toPreview(f.path)}>{base(f.path)}</Link>
               <small>{(f.size / 1024).toFixed(1)} KB, {new Date(f.modified).toLocaleString()}</small>
             </div>
+            <Link to={toPreview(f.path)}>Preview</Link>
             <button onClick={() => download(f.path).catch(fail)}>Download</button>
             <button onClick={() => share(f.path)}>Share</button>
             <Link to={`/versions?file=${encodeURIComponent(f.path)}`}>Versions</Link>

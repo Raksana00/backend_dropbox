@@ -4,7 +4,7 @@ import { api, download } from '../api';
 import './VersionList.css';
 
 export default function VersionList() {
-  const name = useSearchParams()[0].get('file');
+  const name = useSearchParams()[0].get('file') || '';
   const [versions, setVersions] = useState(null);
   const [error, setError] = useState('');
   const fail = (e) => setError(e.message);
@@ -14,7 +14,7 @@ export default function VersionList() {
 
   return (
     <section>
-      <Link to="/">Back to files</Link>
+      <Link to={`/?dir=${encodeURIComponent(name.slice(0, name.lastIndexOf('/') + 1))}`}>Back to files</Link>
       <h2 className="version-title">Versions of {name}</h2>
       {error && <p className="error">{error}</p>}
       {!versions && !error && <p>Loading versions…</p>}

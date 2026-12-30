@@ -26,14 +26,19 @@ async function openShare(token: string) {
     data = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString());
   } catch { return reply(400, { message: 'Invalid link' }); }
   if (Date.now() > data.e) return reply(410, { message: 'This link has expired' });
+  // Images, PDFs and media open in the browser, everything else is downloaded
+  const type = data.k.toLowerCase().endsWith('.svg') ? undefined : typeOf(data.k);
   const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket, Key: data.k,
-    ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(data.k.split('/').pop()!)}` }), { expiresIn: 60 });
+    ResponseContentType: type,
+    ResponseContentDisposition: `${type ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(data.k.split('/').pop()!)}` }), { expiresIn: 60 });
   return { statusCode: 302, headers: { location: url } };
 }
 
-const types: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
-  webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8',
+const types: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg',
+  gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', svg: 'image/svg+xml',
+  pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8',
   csv: 'text/plain; charset=utf-8', mp4: 'video/mp4', mp3: 'audio/mpeg' };
+const typeOf = (p: string): string | undefined => types[p.split('.').pop()!.toLowerCase()];
 const valid = (p: string) => p.length <= 500 && p.split('/').every((s) => s && s !== '.' && s !== '..');
 
 export const handler = async (event: any) => {
@@ -70,7 +75,7 @@ export const handler = async (event: any) => {
         return reply(200, { url: await getSignedUrl(s3, new GetObjectCommand({
           Bucket, Key, VersionId: versionId,
           ResponseContentDisposition: inline ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(name.split('/').pop()!)}`,
-          ResponseContentType: inline ? types[name.split('.').pop()!.toLowerCase()] : undefined,
+          ResponseContentType: inline ? typeOf(name) : undefined,
         }), { expiresIn: 300 }) });
       case 'versions': {
         const res = await s3.send(new ListObjectVersionsCommand({ Bucket, Prefix: Key }));

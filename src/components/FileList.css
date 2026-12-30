@@ -6,3 +6,5 @@
 .file-list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 .file-list li:hover { background: var(--sky); }
 .file-info { display: grid; margin-right: auto; overflow-wrap: anywhere; }
+.file-list li > a:first-child { text-decoration: none; }
+.folder-icon { width: 48px; font-size: 1.8rem; text-align: center; }

@@ -4,18 +4,29 @@
 
 A small Dropbox-like file storage and sync app.
 
-## Features
-- Sign up / sign in with email (Amazon Cognito)
-- Upload (click or drag and drop), download, delete
-- Versioning (S3): history, download old versions, restore
-- Sync: the list refreshes every 15 s and on window focus
-- Routing: `/` and `/files/:name`; DNS is the Amplify Hosting domain
+## Features and where to find them
+| Feature | Where |
+|---|---|
+| Sign up, sign in, sign out (Amazon Cognito) | First screen; "Sign out" is in the left menu |
+| Upload | "All files": click the box or drag files onto it |
+| Folders | "New folder" button; click a folder to open it, use the path at the top to go back |
+| Image thumbnails and file preview | Click a file name or "Preview" (images, PDF, text, MP4, MP3) |
+| Download and delete | Buttons next to each file |
+| Encrypted share link | "Share" button (AES-256-GCM token, works without signing in) |
+| Link expiration | "Share links last": 1 hour, 1 day or 7 days |
+| Versioning (S3) | Upload a file with the same name, then open "Versions" to download or restore |
+| Profile page | "Profile" in the left menu: change name and password |
+| Sync | The list refreshes every 15 s and on window focus |
+| DNS / routing | Amplify Hosting domain; `/`, `/preview`, `/versions`, `/profile` can be opened directly |
+
+HEIC photos from iPhones can be uploaded and downloaded, but most browsers cannot preview them. Use JPG or PNG.
 
 ## Architecture
 React (Amplify Hosting) → Cognito login → API Gateway (JWT) → Lambda → S3 (versioned)
 
 Files move directly between the browser and S3 using 5-minute presigned URLs.
 Each user can only access `users/<their id>/`.
+Share links go through a public `GET /share` route: the Lambda decrypts the token, checks the expiration date and redirects to a 60-second S3 URL.
 
 ## Run locally
 Needs Node 22 and configured AWS credentials.
